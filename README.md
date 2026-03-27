@@ -13,7 +13,7 @@ Complex conditional logic is hard to read, hard to test, and hard to change. `ru
 ### Install as a dependency
 
 ```bash
-npm install rulewrite
+npm install @daltonr/rulewrite
 ```
 
 ### Clone and run locally
@@ -61,7 +61,7 @@ npm run build
 ## Quick start
 
 ```typescript
-import { rule } from 'rulewrite';
+import { rule } from '@daltonr/rulewrite';
 
 const isAdult   = rule<User>(u => u.age >= 18, 'IsAdult');
 const isVerified = rule<User>(u => u.emailVerified, 'IsVerified');
