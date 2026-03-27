@@ -1,0 +1,43 @@
+{
+  "name": "rulewrite",
+  "version": "0.1.0",
+  "description": "A composable predicate/rule library inspired by the Specification Design Pattern",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "example:checkout": "tsx examples/checkout.ts",
+    "example:authorization": "tsx examples/authorization.ts",
+    "example:attendance": "tsx examples/attendance.ts"
+  },
+  "keywords": [
+    "specification",
+    "rules",
+    "predicate",
+    "composable",
+    "business-rules"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "fast-check": "^4.6.0",
+    "tsup": "^8.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
