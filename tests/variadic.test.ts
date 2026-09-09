@@ -150,3 +150,15 @@ describe('any() variadic OR', () => {
     expect(any(F, F).not().isSatisfiedBy(v)).toBe(true);
   });
 });
+
+describe('variadic descriptions', () => {
+  it('lists the operands', () => {
+    expect(all(T, F).description).toBe('ALL(True, False)');
+    expect(any(T, F).description).toBe('ANY(True, False)');
+  });
+
+  it('describes the empty case', () => {
+    expect(all<void>().description).toBe('ALL()');
+    expect(any<void>().description).toBe('ANY()');
+  });
+});

@@ -2,6 +2,8 @@ import { type EvaluationResult } from './types.js';
 import { BaseRule } from './base-rule.js';
 
 export class AtomicRule<T> extends BaseRule<T> {
+  readonly description: string;
+
   private readonly predicate: (value: T) => boolean;
   private readonly label: string;
 
@@ -9,6 +11,7 @@ export class AtomicRule<T> extends BaseRule<T> {
     super();
     this.predicate = predicate;
     this.label = label;
+    this.description = label;
   }
 
   isSatisfiedBy(value: T): boolean {

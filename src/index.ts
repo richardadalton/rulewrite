@@ -1,5 +1,7 @@
 export type { Rule, EvaluationResult } from './types.js';
+export type { Unmet } from './unmet.js';
 export { AtomicRule } from './atomic-rule.js';
+export { unmet } from './unmet.js';
 
 import { AtomicRule } from './atomic-rule.js';
 import { AllRules, AnyRules } from './base-rule.js';

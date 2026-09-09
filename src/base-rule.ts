@@ -1,6 +1,7 @@
 import { type Rule, type EvaluationResult } from './types.js';
 
 export abstract class BaseRule<T> implements Rule<T> {
+  abstract readonly description: string;
   abstract isSatisfiedBy(value: T): boolean;
   abstract evaluate(value: T): EvaluationResult;
 
@@ -24,8 +25,8 @@ export abstract class BaseRule<T> implements Rule<T> {
     return new PreventsRule(this, other);
   }
 
-  on<C>(selector: (ctx: C) => T): Rule<C> {
-    return new ProjectedRule(this, selector);
+  on<C>(selector: (ctx: C) => T, label?: string): Rule<C> {
+    return new ProjectedRule(this, selector, label);
   }
 
   someOf<C>(selector: (ctx: C) => T[]): Rule<C> {
@@ -44,8 +45,14 @@ export abstract class BaseRule<T> implements Rule<T> {
 // ─── AND ────────────────────────────────────────────────────────────────────
 
 export class AndRule<T> extends BaseRule<T> {
-  constructor(private readonly left: Rule<T>, private readonly right: Rule<T>) {
+  readonly description: string;
+
+  constructor(
+    private readonly left: Rule<T>,
+    private readonly right: Rule<T>,
+  ) {
     super();
+    this.description = `(${left.description} AND ${right.description})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -56,15 +63,25 @@ export class AndRule<T> extends BaseRule<T> {
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
     const rightResult = this.right.evaluate(value);
-    return { satisfied: leftResult.satisfied && rightResult.satisfied, label: 'AND', children: [leftResult, rightResult] };
+    return {
+      satisfied: leftResult.satisfied && rightResult.satisfied,
+      label: 'AND',
+      children: [leftResult, rightResult],
+    };
   }
 }
 
 // ─── OR ─────────────────────────────────────────────────────────────────────
 
 export class OrRule<T> extends BaseRule<T> {
-  constructor(private readonly left: Rule<T>, private readonly right: Rule<T>) {
+  readonly description: string;
+
+  constructor(
+    private readonly left: Rule<T>,
+    private readonly right: Rule<T>,
+  ) {
     super();
+    this.description = `(${left.description} OR ${right.description})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -75,15 +92,22 @@ export class OrRule<T> extends BaseRule<T> {
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
     const rightResult = this.right.evaluate(value);
-    return { satisfied: leftResult.satisfied || rightResult.satisfied, label: 'OR', children: [leftResult, rightResult] };
+    return {
+      satisfied: leftResult.satisfied || rightResult.satisfied,
+      label: 'OR',
+      children: [leftResult, rightResult],
+    };
   }
 }
 
 // ─── NOT ─────────────────────────────────────────────────────────────────────
 
 export class NotRule<T> extends BaseRule<T> {
+  readonly description: string;
+
   constructor(private readonly inner: Rule<T>) {
     super();
+    this.description = `NOT(${inner.description})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -100,8 +124,14 @@ export class NotRule<T> extends BaseRule<T> {
 
 // A => B  ≡  !A || B  — false only when A=true and B=false
 export class ImpliesRule<T> extends BaseRule<T> {
-  constructor(private readonly antecedent: Rule<T>, private readonly consequent: Rule<T>) {
+  readonly description: string;
+
+  constructor(
+    private readonly antecedent: Rule<T>,
+    private readonly consequent: Rule<T>,
+  ) {
     super();
+    this.description = `(${antecedent.description} IMPLIES ${consequent.description})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -112,7 +142,11 @@ export class ImpliesRule<T> extends BaseRule<T> {
   evaluate(value: T): EvaluationResult {
     const antResult = this.antecedent.evaluate(value);
     const conResult = this.consequent.evaluate(value);
-    return { satisfied: !antResult.satisfied || conResult.satisfied, label: 'IMPLIES', children: [antResult, conResult] };
+    return {
+      satisfied: !antResult.satisfied || conResult.satisfied,
+      label: 'IMPLIES',
+      children: [antResult, conResult],
+    };
   }
 }
 
@@ -120,8 +154,14 @@ export class ImpliesRule<T> extends BaseRule<T> {
 
 // NAND: !(A && B) — false only when both A=true and B=true
 export class PreventsRule<T> extends BaseRule<T> {
-  constructor(private readonly left: Rule<T>, private readonly right: Rule<T>) {
+  readonly description: string;
+
+  constructor(
+    private readonly left: Rule<T>,
+    private readonly right: Rule<T>,
+  ) {
     super();
+    this.description = `(${left.description} PREVENTS ${right.description})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -132,7 +172,11 @@ export class PreventsRule<T> extends BaseRule<T> {
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
     const rightResult = this.right.evaluate(value);
-    return { satisfied: !(leftResult.satisfied && rightResult.satisfied), label: 'PREVENTS', children: [leftResult, rightResult] };
+    return {
+      satisfied: !(leftResult.satisfied && rightResult.satisfied),
+      label: 'PREVENTS',
+      children: [leftResult, rightResult],
+    };
   }
 }
 
@@ -140,8 +184,11 @@ export class PreventsRule<T> extends BaseRule<T> {
 
 // Flat alternative to chaining .and() — produces a single node with N children
 export class AllRules<T> extends BaseRule<T> {
+  readonly description: string;
+
   constructor(private readonly rules: Rule<T>[]) {
     super();
+    this.description = `ALL(${rules.map(r => r.description).join(', ')})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -158,8 +205,11 @@ export class AllRules<T> extends BaseRule<T> {
 
 // Flat alternative to chaining .or() — produces a single node with N children
 export class AnyRules<T> extends BaseRule<T> {
+  readonly description: string;
+
   constructor(private readonly rules: Rule<T>[]) {
     super();
+    this.description = `ANY(${rules.map(r => r.description).join(', ')})`;
   }
 
   isSatisfiedBy(value: T): boolean {
@@ -174,9 +224,19 @@ export class AnyRules<T> extends BaseRule<T> {
 
 // ─── PROJECTED ───────────────────────────────────────────────────────────────
 
+// Projection is a lens, not a condition: it adds no node to the tree unless a
+// label is supplied, in which case it records which part of the context was
+// projected — something the selector function cannot tell us on its own.
 export class ProjectedRule<C, T> extends BaseRule<C> {
-  constructor(private readonly inner: Rule<T>, private readonly selector: (ctx: C) => T) {
+  readonly description: string;
+
+  constructor(
+    private readonly inner: Rule<T>,
+    private readonly selector: (ctx: C) => T,
+    private readonly label?: string,
+  ) {
     super();
+    this.description = label === undefined ? inner.description : `${inner.description} on ${label}`;
   }
 
   isSatisfiedBy(value: C): boolean {
@@ -184,15 +244,26 @@ export class ProjectedRule<C, T> extends BaseRule<C> {
   }
 
   evaluate(value: C): EvaluationResult {
-    return this.inner.evaluate(this.selector(value));
+    const innerResult = this.inner.evaluate(this.selector(value));
+    if (this.label === undefined) return innerResult;
+    return { satisfied: innerResult.satisfied, label: `on(${this.label})`, children: [innerResult] };
   }
 }
 
 // ─── COLLECTION ──────────────────────────────────────────────────────────────
 
+// Collection labels come from the inner rule's description rather than from the
+// first child's result, so a rule's label does not depend on the data it is
+// given — including when the collection is empty and there are no children.
 export class SomeOfRule<C, T> extends BaseRule<C> {
-  constructor(private readonly inner: Rule<T>, private readonly selector: (ctx: C) => T[]) {
+  readonly description: string;
+
+  constructor(
+    private readonly inner: Rule<T>,
+    private readonly selector: (ctx: C) => T[],
+  ) {
     super();
+    this.description = `some(${inner.description})`;
   }
 
   isSatisfiedBy(value: C): boolean {
@@ -200,17 +271,20 @@ export class SomeOfRule<C, T> extends BaseRule<C> {
   }
 
   evaluate(value: C): EvaluationResult {
-    const items = this.selector(value);
-    const children = items.map(item => this.inner.evaluate(item));
-    const satisfied = children.some(r => r.satisfied);
-    const innerLabel = children.length > 0 ? children[0].label : '';
-    return { satisfied, label: `some(${innerLabel})`, children };
+    const children = this.selector(value).map(item => this.inner.evaluate(item));
+    return { satisfied: children.some(r => r.satisfied), label: this.description, children };
   }
 }
 
 export class AllOfRule<C, T> extends BaseRule<C> {
-  constructor(private readonly inner: Rule<T>, private readonly selector: (ctx: C) => T[]) {
+  readonly description: string;
+
+  constructor(
+    private readonly inner: Rule<T>,
+    private readonly selector: (ctx: C) => T[],
+  ) {
     super();
+    this.description = `all(${inner.description})`;
   }
 
   isSatisfiedBy(value: C): boolean {
@@ -218,17 +292,20 @@ export class AllOfRule<C, T> extends BaseRule<C> {
   }
 
   evaluate(value: C): EvaluationResult {
-    const items = this.selector(value);
-    const children = items.map(item => this.inner.evaluate(item));
-    const satisfied = children.every(r => r.satisfied);
-    const innerLabel = children.length > 0 ? children[0].label : '';
-    return { satisfied, label: `all(${innerLabel})`, children };
+    const children = this.selector(value).map(item => this.inner.evaluate(item));
+    return { satisfied: children.every(r => r.satisfied), label: this.description, children };
   }
 }
 
 export class NoneOfRule<C, T> extends BaseRule<C> {
-  constructor(private readonly inner: Rule<T>, private readonly selector: (ctx: C) => T[]) {
+  readonly description: string;
+
+  constructor(
+    private readonly inner: Rule<T>,
+    private readonly selector: (ctx: C) => T[],
+  ) {
     super();
+    this.description = `none(${inner.description})`;
   }
 
   isSatisfiedBy(value: C): boolean {
@@ -236,10 +313,7 @@ export class NoneOfRule<C, T> extends BaseRule<C> {
   }
 
   evaluate(value: C): EvaluationResult {
-    const items = this.selector(value);
-    const children = items.map(item => this.inner.evaluate(item));
-    const satisfied = children.every(r => !r.satisfied);
-    const innerLabel = children.length > 0 ? children[0].label : '';
-    return { satisfied, label: `none(${innerLabel})`, children };
+    const children = this.selector(value).map(item => this.inner.evaluate(item));
+    return { satisfied: children.every(r => !r.satisfied), label: this.description, children };
   }
 }

@@ -62,25 +62,19 @@ describe('isSatisfiedBy() short-circuits', () => {
 
   it('someOf() stops at the first satisfying item', () => {
     const inner = counted(true, 'Inner');
-    inner.rule
-      .someOf<{ items: void[] }>(ctx => ctx.items)
-      .isSatisfiedBy({ items: [v, v, v] });
+    inner.rule.someOf<{ items: void[] }>(ctx => ctx.items).isSatisfiedBy({ items: [v, v, v] });
     expect(inner.calls.count).toBe(1);
   });
 
   it('allOf() stops at the first failing item', () => {
     const inner = counted(false, 'Inner');
-    inner.rule
-      .allOf<{ items: void[] }>(ctx => ctx.items)
-      .isSatisfiedBy({ items: [v, v, v] });
+    inner.rule.allOf<{ items: void[] }>(ctx => ctx.items).isSatisfiedBy({ items: [v, v, v] });
     expect(inner.calls.count).toBe(1);
   });
 
   it('noneOf() stops at the first satisfying item', () => {
     const inner = counted(true, 'Inner');
-    inner.rule
-      .noneOf<{ items: void[] }>(ctx => ctx.items)
-      .isSatisfiedBy({ items: [v, v, v] });
+    inner.rule.noneOf<{ items: void[] }>(ctx => ctx.items).isSatisfiedBy({ items: [v, v, v] });
     expect(inner.calls.count).toBe(1);
   });
 });
