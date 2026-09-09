@@ -1,0 +1,9 @@
+dist
+node_modules
+coverage
+package-lock.json
+
+# The examples align their declarations into columns so that a reader can scan
+# the rule set as a table. Prettier collapses that alignment, so they are
+# formatted by hand and checked by ESLint instead.
+examples

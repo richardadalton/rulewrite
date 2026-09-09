@@ -52,6 +52,10 @@ Two cases do need attention:
 
 - **Assertions on `children.length`** now see the full operand count.
 
+- **`Rule<T>` gained a `description` member.** Anything implementing the
+  interface by hand must provide it. Rules built through `rule()`, `all()`,
+  `any()` and the composition methods get it automatically.
+
 - **Predicates guarded by another rule must be total.** A predicate that was
   previously protected by a short-circuit now runs, so one that assumes the
   guard held will throw where 0.1.0 returned a verdict:
@@ -59,9 +63,9 @@ Two cases do need attention:
   ```typescript
   const policy = hasProfile.implies(profileIsComplete); // reads ctx.profile.complete
 
-  policy.isSatisfiedBy({});  // true — unchanged, still short-circuits
-  policy.evaluate({});       // 0.1.0: { satisfied: true, ... }
-                             // 0.2.0: TypeError
+  policy.isSatisfiedBy({}); // true — unchanged, still short-circuits
+  policy.evaluate({}); // 0.1.0: { satisfied: true, ... }
+  // 0.2.0: TypeError
   ```
 
   Make the consequent total (`ctx.profile?.complete === true`) rather than
@@ -71,6 +75,17 @@ Two cases do need attention:
 
 ### Added
 
+- `unmet(result, expected?)` and the `Unmet` type, exported from the package.
+  It reads an evaluation tree back into the leaf conditions responsible for the
+  verdict. Reporting is polarity-aware: a rule denied by `NOT`, `PREVENTS` or
+  `noneOf` is denied _because_ a leaf beneath it was satisfied, so collecting
+  unsatisfied leaves — the obvious approach, and the one previously shown in the
+  guide — reports nothing at all for those denials.
+- `Rule<T>.description`, a structural description of a rule that does not depend
+  on any input, e.g. `(IsAdult AND IsVerified)`.
+- An optional `label` argument to `.on(selector, label?)`. Projection stays
+  transparent by default; with a label it adds an `on(<label>)` node, so a
+  context holding two values of the same type can be told apart in the tree.
 - MIT `LICENSE` file, included in the published tarball.
 - `prepublishOnly` script running typecheck, tests, and build, so a stale
   `dist/` cannot be published.
@@ -78,6 +93,10 @@ Two cases do need attention:
 
 ### Fixed
 
+- Collection combinators (`someOf`, `allOf`, `noneOf`) now label their nodes
+  from the inner rule's `description` rather than from the first child's result.
+  The label no longer depends on the data: an empty collection produced a bare
+  `some()`, and a composite inner rule produced `some(AND)`.
 - CommonJS consumers now resolve `dist/index.d.cts` rather than the ESM
   declarations. Under `node16` module resolution, `require`-importing the
   package previously failed with TS1479 ("the referenced file is an
