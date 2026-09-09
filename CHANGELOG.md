@@ -69,6 +69,22 @@ Two cases do need attention:
   `isSatisfiedBy()` and `evaluate()` can now disagree, and only for partial
   predicates.
 
+### Added
+
+- MIT `LICENSE` file, included in the published tarball.
+- `prepublishOnly` script running typecheck, tests, and build, so a stale
+  `dist/` cannot be published.
+- `author`, `repository`, `homepage`, and `bugs` metadata.
+
+### Fixed
+
+- CommonJS consumers now resolve `dist/index.d.cts` rather than the ESM
+  declarations. Under `node16` module resolution, `require`-importing the
+  package previously failed with TS1479 ("the referenced file is an
+  ECMAScript module and cannot be imported with 'require'"), because the
+  export map declared a single `types` entry for both conditions. The
+  correct declarations were already being built; only the map was wrong.
+
 ## [0.1.0] - 2026-09-03
 
 ### Added
