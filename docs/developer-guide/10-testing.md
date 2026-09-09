@@ -12,11 +12,9 @@ The most important tests are the simplest ones. Each atomic rule should have at 
 
 ```typescript
 describe('IsAdult', () => {
-  it('is satisfied at exactly age 18', () =>
-    expect(isAdult.isSatisfiedBy({ age: 18 })).toBe(true));
+  it('is satisfied at exactly age 18', () => expect(isAdult.isSatisfiedBy({ age: 18 })).toBe(true));
 
-  it('is not satisfied at age 17', () =>
-    expect(isAdult.isSatisfiedBy({ age: 17 })).toBe(false));
+  it('is not satisfied at age 17', () => expect(isAdult.isSatisfiedBy({ age: 17 })).toBe(false));
 });
 ```
 
@@ -37,7 +35,7 @@ describe('canEdit', () => {
   it('is not satisfied for an archived document', () =>
     expect(canEdit.isSatisfiedBy({ user: activeOwner, document: archivedDoc })).toBe(false));
 
-  it('is satisfied for an admin editing another user\'s document', () =>
+  it("is satisfied for an admin editing another user's document", () =>
     expect(canEdit.isSatisfiedBy({ user: adminUser, document: liveDraft })).toBe(true));
 });
 ```
@@ -69,8 +67,7 @@ Test `evaluate()` output when your application uses evaluation trees to produce 
 it('evaluation tree identifies the cause when a minor tries to check out', () => {
   const result = canCheckout.evaluate(minorCustomerCtx);
   expect(result.satisfied).toBe(false);
-  const failedLabels = failures(result);
-  expect(failedLabels).toContain('IsAdult');
+  expect(unmet(result)).toContainEqual({ label: 'IsAdult', expected: true, actual: false });
 });
 ```
 
@@ -82,17 +79,19 @@ The key invariant — `evaluate(value).satisfied === isSatisfiedBy(value)` — m
 import fc from 'fast-check';
 
 it('evaluate().satisfied matches isSatisfiedBy() for all users', () => {
-  fc.assert(fc.property(
-    fc.record({
-      age:           fc.nat({ max: 100 }),
-      emailVerified: fc.boolean(),
-      status:        fc.constantFrom('active', 'suspended'),
-      roles:         fc.array(fc.constantFrom('admin', 'moderator', 'user')),
-    }),
-    (user) => {
-      return canRegister.evaluate(user).satisfied === canRegister.isSatisfiedBy(user);
-    }
-  ));
+  fc.assert(
+    fc.property(
+      fc.record({
+        age: fc.nat({ max: 100 }),
+        emailVerified: fc.boolean(),
+        status: fc.constantFrom('active', 'suspended'),
+        roles: fc.array(fc.constantFrom('admin', 'moderator', 'user')),
+      }),
+      user => {
+        return canRegister.evaluate(user).satisfied === canRegister.isSatisfiedBy(user);
+      },
+    ),
+  );
 });
 ```
 

@@ -27,7 +27,7 @@ const isModerator  = rule<User>(u => u.roles.includes('moderator'),      'IsMode
 // ─── Atomic rules — Document ──────────────────────────────────────────────────
 
 const isPublic     = rule<Document>(d => d.visibility === 'public',      'IsPublic');
-const isPublished  = rule<Document>(d => d.status === 'published',       'IsPublished');
+const isDraft      = rule<Document>(d => d.status === 'draft',          'IsDraft');
 const isArchived   = rule<Document>(d => d.status === 'archived',        'IsArchived');
 
 // ─── Cross-type rules ─────────────────────────────────────────────────────────
@@ -44,12 +44,12 @@ const isTeamMember = rule<AuthContext>(
 
 // ─── Project user rules into auth context ─────────────────────────────────────
 
-const userIsActive    = isActive.on((ctx: AuthContext) => ctx.user);
-const userIsAdmin     = isAdmin.on((ctx: AuthContext) => ctx.user);
-const userIsModerator = isModerator.on((ctx: AuthContext) => ctx.user);
-const docIsPublic     = isPublic.on((ctx: AuthContext) => ctx.document);
-const docIsPublished  = isPublished.on((ctx: AuthContext) => ctx.document);
-const docIsArchived   = isArchived.on((ctx: AuthContext) => ctx.document);
+const userIsActive    = isActive.on((ctx: AuthContext) => ctx.user, 'user');
+const userIsAdmin     = isAdmin.on((ctx: AuthContext) => ctx.user, 'user');
+const userIsModerator = isModerator.on((ctx: AuthContext) => ctx.user, 'user');
+const docIsPublic     = isPublic.on((ctx: AuthContext) => ctx.document, 'document');
+const docIsDraft      = isDraft.on((ctx: AuthContext) => ctx.document, 'document');
+const docIsArchived   = isArchived.on((ctx: AuthContext) => ctx.document, 'document');
 
 // ─── Access policy ────────────────────────────────────────────────────────────
 
@@ -68,10 +68,12 @@ const canDelete = userIsActive.and(
   isOwner.or(userIsAdmin)
 );
 
-// Publish: owner, moderator, or admin — document must be in draft
+// Publish: owner, moderator, or admin — document must be in draft.
+// Requiring IsDraft rather than NOT(IsPublished) matters because status has a
+// third value: NOT(IsPublished) would also admit archived documents.
 const canPublish = userIsActive
   .and(isOwner.or(userIsModerator).or(userIsAdmin))
-  .and(docIsPublished.not());
+  .and(docIsDraft);
 
 // ─── Run ──────────────────────────────────────────────────────────────────────
 

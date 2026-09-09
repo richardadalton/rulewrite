@@ -20,7 +20,7 @@ interface User {
   emailVerified: boolean;
 }
 
-const isAdult    = rule<User>(u => u.age >= 18, 'IsAdult');
+const isAdult = rule<User>(u => u.age >= 18, 'IsAdult');
 const isVerified = rule<User>(u => u.emailVerified, 'IsEmailVerified');
 ```
 
@@ -36,20 +36,20 @@ const canRegister = isAdult.and(isVerified);
 
 The full set of operators:
 
-| Method | Meaning |
-|---|---|
-| `.and(B)` | Both A and B must be satisfied |
-| `.or(B)` | A or B must be satisfied |
-| `.not()` | A must not be satisfied |
-| `.implies(B)` | If A is satisfied, B must also be satisfied |
-| `.prevents(B)` | A and B cannot both be satisfied |
+| Method         | Meaning                                     |
+| -------------- | ------------------------------------------- |
+| `.and(B)`      | Both A and B must be satisfied              |
+| `.or(B)`       | A or B must be satisfied                    |
+| `.not()`       | A must not be satisfied                     |
+| `.implies(B)`  | If A is satisfied, B must also be satisfied |
+| `.prevents(B)` | A and B cannot both be satisfied            |
 
 ## Check a rule
 
 ```typescript
 const user = { age: 25, emailVerified: true };
 
-canRegister.isSatisfiedBy(user);  // true
+canRegister.isSatisfiedBy(user); // true
 ```
 
 ## Evaluate a rule
@@ -95,7 +95,7 @@ interface OrderContext {
   product: Product;
 }
 
-const customerIsAdult    = isAdult.on((ctx: OrderContext) => ctx.customer);
+const customerIsAdult = isAdult.on((ctx: OrderContext) => ctx.customer);
 const customerIsVerified = isVerified.on((ctx: OrderContext) => ctx.customer);
 
 const canOrder = customerIsAdult.and(customerIsVerified);

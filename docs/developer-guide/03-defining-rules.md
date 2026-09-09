@@ -32,10 +32,7 @@ The most common mistake when adopting rulewrite is combining multiple conditions
 
 ```typescript
 // Avoid: this packs three conditions into one predicate
-const canRegister = rule<User>(
-  u => u.age >= 18 && u.emailVerified && u.status === 'active',
-  'CanRegister'
-);
+const canRegister = rule<User>(u => u.age >= 18 && u.emailVerified && u.status === 'active', 'CanRegister');
 ```
 
 This loses all the benefits of the library. You can no longer reuse `isAdult` for other purposes. When `canRegister` fails, the evaluation tree only tells you `CanRegister` was not satisfied — it cannot tell you which of the three conditions was the cause.
@@ -43,9 +40,9 @@ This loses all the benefits of the library. You can no longer reuse `isAdult` fo
 Each distinct business condition should be its own rule:
 
 ```typescript
-const isAdult    = rule<User>(u => u.age >= 18, 'IsAdult');
+const isAdult = rule<User>(u => u.age >= 18, 'IsAdult');
 const isVerified = rule<User>(u => u.emailVerified, 'IsEmailVerified');
-const isActive   = rule<User>(u => u.status === 'active', 'IsActive');
+const isActive = rule<User>(u => u.status === 'active', 'IsActive');
 
 const canRegister = isAdult.and(isVerified).and(isActive);
 ```

@@ -10,17 +10,17 @@ The evaluation model is one of rulewrite's most distinctive features. Every rule
 
 `isSatisfiedBy(value)` returns a boolean and short-circuits:
 
-| Operator | Short-circuits when |
-|---|---|
-| `and()` | Left operand is not satisfied |
-| `or()` | Left operand is satisfied |
-| `implies()` | Left operand (antecedent) is not satisfied |
-| `prevents()` | Left operand is not satisfied |
-| `all()` | First unsatisfied rule reached |
-| `any()` | First satisfied rule reached |
-| `someOf()` | First satisfying item reached |
-| `allOf()`, `noneOf()` | First item that decides the result |
-| `not()`, `.on()` | Never — a single operand, always evaluated |
+| Operator              | Short-circuits when                        |
+| --------------------- | ------------------------------------------ |
+| `and()`               | Left operand is not satisfied              |
+| `or()`                | Left operand is satisfied                  |
+| `implies()`           | Left operand (antecedent) is not satisfied |
+| `prevents()`          | Left operand is not satisfied              |
+| `all()`               | First unsatisfied rule reached             |
+| `any()`               | First satisfied rule reached               |
+| `someOf()`            | First satisfying item reached              |
+| `allOf()`, `noneOf()` | First item that decides the result         |
+| `not()`, `.on()`      | Never — a single operand, always evaluated |
 
 Short-circuiting means that if a `canCheckout` rule with six conditions fails on the first one, the remaining five predicates are never called. For rules over expensive computed properties, this can matter. For typical field access, it is negligible.
 
@@ -42,8 +42,8 @@ Because `evaluate()` visits every branch, a predicate cannot rely on another rul
 const profileIsComplete = rule<Ctx>(ctx => ctx.profile.complete, 'ProfileComplete');
 const policy = hasProfile.implies(profileIsComplete);
 
-policy.isSatisfiedBy({});  // true — the antecedent is false, the consequent never runs
-policy.evaluate({});       // TypeError: cannot read properties of undefined
+policy.isSatisfiedBy({}); // true — the antecedent is false, the consequent never runs
+policy.evaluate({}); // TypeError: cannot read properties of undefined
 ```
 
 The antecedent guards the consequent on the fast path only. Write predicates that are safe on any input the rule may receive — `ctx => ctx.profile?.complete === true` — and use the operator for the logic rather than for control flow. This is the one situation in which the two methods disagree.
@@ -79,42 +79,64 @@ someOf / allOf / noneOf
   → { satisfied: <result>, label: 'some(X)'/'all(X)'/'none(X)', children: [item1, item2, ...] }
   → one child per item in the collection
 
-.on() — transparent
+.on() — transparent by default
   → returns the inner rule's result directly
   → no wrapper node; the inner label and children are preserved
+
+.on(selector, label) — labelled
+  → { satisfied: <inner>, label: 'on(<label>)', children: [inner] }
+  → one child; records which part of the context was projected
 ```
 
 ## Walking the tree
 
 The `EvaluationResult` is a plain recursive data structure. Walk it with a recursive function to produce whatever output format you need.
 
-**Collecting failures:**
+**Collecting unmet conditions:**
+
+`unmet()` is exported from the package. It walks a result and returns the leaf
+conditions responsible for the verdict:
 
 ```typescript
-function failures(result: EvaluationResult): string[] {
-  if (!result.satisfied && !result.children?.length) {
-    return [result.label]; // leaf node that failed
-  }
-  return (result.children ?? []).flatMap(failures);
-}
+import { unmet } from '@daltonr/rulewrite';
 
 const result = canCheckout.evaluate(ctx);
 if (!result.satisfied) {
-  console.log('Failed conditions:', failures(result));
-  // e.g. ['IsAdult', 'IsInStock']
+  console.log('Unmet conditions:', unmet(result));
+  // [{ label: 'IsAdult', expected: true, actual: false }]
 }
 ```
+
+Each entry names a leaf rule, what the composition above it needed that leaf to
+be, and what it actually was. A satisfied result yields an empty array. Pass a
+second argument to explain the opposite verdict — `unmet(result, false)` answers
+"why was this _not_ denied?".
+
+### Why not just collect the unsatisfied leaves?
+
+Because that is wrong under negation, and quietly so. Consider an edit policy denied because the document is archived:
+
+```typescript
+const canEdit = isOwner.and(isArchived.not());
+canEdit.evaluate({ owner: 'me', archived: true });
+// { satisfied: false, label: 'AND', children: [
+//     { satisfied: true,  label: 'IsOwner' },
+//     { satisfied: false, label: 'NOT', children: [
+//         { satisfied: true, label: 'IsArchived' } ] } ] }
+```
+
+Every _leaf_ in that tree is satisfied. The denial comes from `IsArchived` being true, and it is the `NOT` above it that turns a satisfied leaf into a refusal. A walk that collects unsatisfied leaves finds none and reports an empty list — a permission denial with no stated reason.
+
+`unmet()` tracks what each branch needed as it descends, flipping at `NOT`, at the operands of `PREVENTS`, and at the items of `none()`. It reports `{ label: 'IsArchived', expected: false, actual: true }`, which reads as "IsArchived was true and needed to be false".
 
 **Human-readable summary:**
 
 ```typescript
 function summarise(result: EvaluationResult, depth = 0): string {
-  const indent     = '  '.repeat(depth);
-  const status     = result.satisfied ? '✓' : '✗';
-  const line       = `${indent}${status} ${result.label}`;
-  const childLines = (result.children ?? [])
-    .map(c => summarise(c, depth + 1))
-    .join('\n');
+  const indent = '  '.repeat(depth);
+  const status = result.satisfied ? '✓' : '✗';
+  const line = `${indent}${status} ${result.label}`;
+  const childLines = (result.children ?? []).map(c => summarise(c, depth + 1)).join('\n');
   return childLines ? `${line}\n${childLines}` : line;
 }
 
@@ -147,17 +169,15 @@ Evaluation trees map naturally to user-facing validation output. The labels doub
 
 ```typescript
 const messages: Record<string, string> = {
-  IsAdult:            'You must be 18 or older to complete this purchase.',
-  IsEmailVerified:    'Please verify your email address before proceeding.',
-  IsInStock:          'This item is currently out of stock.',
+  IsAdult: 'You must be 18 or older to complete this purchase.',
+  IsEmailVerified: 'Please verify your email address before proceeding.',
+  IsInStock: 'This item is currently out of stock.',
   AvailableInCountry: 'This item is not available in your country.',
-  WithinCreditLimit:  'This purchase exceeds your available credit.',
+  WithinCreditLimit: 'This purchase exceeds your available credit.',
 };
 
 function validationErrors(result: EvaluationResult): string[] {
-  return failures(result)
-    .map(label => messages[label] ?? `Condition not met: ${label}`)
-    .filter(Boolean);
+  return unmet(result).map(u => messages[u.label] ?? `Condition not met: ${u.label}`);
 }
 ```
 
@@ -172,11 +192,11 @@ async function processWithdrawal(request: WithdrawalRequest): Promise<void> {
   const result = withdrawalPolicy.evaluate(request);
 
   await auditLog.record({
-    action:    'withdrawal_attempt',
+    action: 'withdrawal_attempt',
     accountId: request.accountId,
-    amount:    request.amount,
-    allowed:   result.satisfied,
-    policy:    result, // the full EvaluationResult tree
+    amount: request.amount,
+    allowed: result.satisfied,
+    policy: result, // the full EvaluationResult tree
     timestamp: new Date().toISOString(),
   });
 

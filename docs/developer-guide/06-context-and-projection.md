@@ -11,8 +11,8 @@ Rules are typed over a single type. This is a feature — it means each rule can
 Suppose you have:
 
 ```typescript
-const isAdult   = rule<User>(u => u.age >= 18, 'IsAdult');       // Rule<User>
-const isInStock = rule<Product>(p => p.inStock, 'IsInStock');    // Rule<Product>
+const isAdult = rule<User>(u => u.age >= 18, 'IsAdult'); // Rule<User>
+const isInStock = rule<Product>(p => p.inStock, 'IsInStock'); // Rule<Product>
 
 // This does not compile — Rule<User> and Rule<Product> are different types
 const canOrder = isAdult.and(isInStock); // ✗
@@ -36,7 +36,7 @@ type OrderContext = {
 `.on()` takes a selector function `(ctx: C) => T` and returns a `Rule<C>`. The new rule extracts `T` from the wider context using the selector, then evaluates the original rule against it:
 
 ```typescript
-const customerIsAdult  = isAdult.on((ctx: OrderContext) => ctx.customer);
+const customerIsAdult = isAdult.on((ctx: OrderContext) => ctx.customer);
 const productIsInStock = isInStock.on((ctx: OrderContext) => ctx.product);
 
 // Both are now Rule<OrderContext> — they can be composed
@@ -53,12 +53,12 @@ Some conditions span multiple types — they depend on the relationship between 
 ```typescript
 const isWithinCreditLimit = rule<OrderContext>(
   ctx => ctx.product.price <= ctx.customer.creditLimit,
-  'WithinCreditLimit'
+  'WithinCreditLimit',
 );
 
 const isAvailableInCountry = rule<OrderContext>(
   ctx => ctx.product.availableCountries.includes(ctx.customer.country),
-  'AvailableInCountry'
+  'AvailableInCountry',
 );
 ```
 
@@ -66,10 +66,10 @@ Cross-type rules and projected rules share the same type (`OrderContext`), so th
 
 ```typescript
 const canCheckout = all(
-  customerIsAdult,       // projected from Rule<User>
-  productIsInStock,      // projected from Rule<Product>
-  isWithinCreditLimit,   // cross-type: Rule<OrderContext>
-  isAvailableInCountry,  // cross-type: Rule<OrderContext>
+  customerIsAdult, // projected from Rule<User>
+  productIsInStock, // projected from Rule<Product>
+  isWithinCreditLimit, // cross-type: Rule<OrderContext>
+  isAvailableInCountry, // cross-type: Rule<OrderContext>
 );
 ```
 
@@ -83,6 +83,19 @@ const result = customerIsAdult.evaluate({ customer, product });
 ```
 
 Projection is invisible in audit logs and diagnostic output. The evaluation tree reflects the business rules, not the mechanics of how they were composed.
+
+### Naming a projection
+
+Transparency has a cost: if the same rule is projected onto two different parts of a context, the two produce identical nodes, and a reader of the tree cannot tell which one failed. The selector is a function, so the library cannot name the field for you — but you can:
+
+```typescript
+const customerIsAdult = isAdult.on((ctx: OrderContext) => ctx.customer, 'customer');
+
+customerIsAdult.evaluate({ customer, product });
+// { satisfied: true, label: 'on(customer)', children: [ { satisfied: true, label: 'IsAdult' } ] }
+```
+
+The label is optional and changes nothing about the verdict. Reach for it when a context holds more than one value of the same type — a buyer and a seller, a source and a target account — and leave it off otherwise to keep trees flat.
 
 ## Projecting a rule multiple times
 
@@ -112,8 +125,8 @@ Not every policy requires projection. If your rules all naturally operate on the
 
 ```typescript
 // All rules are Rule<AuthContext> from the beginning
-const isOwner      = rule<AuthContext>(ctx => ctx.doc.ownerId === ctx.user.id, 'IsOwner');
-const isPublicDoc  = rule<AuthContext>(ctx => ctx.doc.visibility === 'public', 'IsPublic');
+const isOwner = rule<AuthContext>(ctx => ctx.doc.ownerId === ctx.user.id, 'IsOwner');
+const isPublicDoc = rule<AuthContext>(ctx => ctx.doc.visibility === 'public', 'IsPublic');
 const userIsActive = rule<AuthContext>(ctx => ctx.user.status === 'active', 'IsActive');
 
 const canRead = userIsActive.and(isPublicDoc.or(isOwner));

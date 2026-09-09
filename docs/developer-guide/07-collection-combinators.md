@@ -12,7 +12,7 @@ Collection combinators lift a `Rule<T>` into a `Rule<C>`, where `C` contains a c
 const anyMemberIsMinor = isMinor.someOf<Booking>(b => b.attendees);
 ```
 
-Satisfied when at least one item in the collection satisfies the rule. This is the "exists" quantifier — *there exists an item that satisfies this condition*.
+Satisfied when at least one item in the collection satisfies the rule. This is the "exists" quantifier — _there exists an item that satisfies this condition_.
 
 Returns `false` for an empty collection (no item satisfies the rule when there are no items).
 
@@ -43,11 +43,11 @@ Returns `true` for an empty collection (no item violates the rule when there are
 
 ## Empty collection summary
 
-| Combinator | Empty result | Reasoning |
-|---|:---:|---|
-| `someOf` | `false` | No item satisfies the rule |
-| `allOf` | `true` | No item violates the rule (vacuous truth) |
-| `noneOf` | `true` | No item violates the rule |
+| Combinator | Empty result | Reasoning                                 |
+| ---------- | :----------: | ----------------------------------------- |
+| `someOf`   |   `false`    | No item satisfies the rule                |
+| `allOf`    |    `true`    | No item violates the rule (vacuous truth) |
+| `noneOf`   |    `true`    | No item violates the rule                 |
 
 ## Evaluation output
 
@@ -70,7 +70,7 @@ const result = anyMinor.evaluate(booking);
 
 This makes it possible to report exactly which items in the collection triggered the rule.
 
-For empty collections, the label uses an empty inner label: `some()`, `all()`, `none()`.
+The label comes from the inner rule's `description`, not from the items, so it is the same whatever data the rule is given — including an empty collection, which yields `some(IsMinor)` with no children rather than a bare `some()`.
 
 ## Composing collection rules
 

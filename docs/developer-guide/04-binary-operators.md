@@ -14,12 +14,12 @@ const canLogin = isActive.and(isVerified);
 
 Satisfied when both operands are satisfied. The most common operator.
 
-| A | B | A AND B |
-|---|---|:-------:|
-| T | T | **T** |
-| T | F | F |
-| F | T | F |
-| F | F | F |
+| A   | B   | A AND B |
+| --- | --- | :-----: |
+| T   | T   |  **T**  |
+| T   | F   |    F    |
+| F   | T   |    F    |
+| F   | F   |    F    |
 
 **Short-circuits:** If `A` is not satisfied, `B` is not evaluated in `isSatisfiedBy()`.
 
@@ -33,12 +33,12 @@ const canAccess = isOwner.or(isAdmin);
 
 Satisfied when at least one operand is satisfied.
 
-| A | B | A OR B |
-|---|---|:------:|
-| T | T | **T** |
-| T | F | **T** |
-| F | T | **T** |
-| F | F | F |
+| A   | B   | A OR B |
+| --- | --- | :----: |
+| T   | T   | **T**  |
+| T   | F   | **T**  |
+| F   | T   | **T**  |
+| F   | F   |   F    |
 
 **Short-circuits:** If `A` is satisfied, `B` is not evaluated in `isSatisfiedBy()`.
 
@@ -52,10 +52,10 @@ const isNotArchived = isArchived.not();
 
 Satisfied when the inner rule is not satisfied. A unary operator — there is no second operand.
 
-| A | NOT A |
-|---|:-----:|
-| T | F |
-| F | **T** |
+| A   | NOT A |
+| --- | :---: |
+| T   |   F   |
+| F   | **T** |
 
 **Evaluation tree:** Label `NOT`, one child.
 
@@ -65,14 +65,14 @@ Satisfied when the inner rule is not satisfied. A unary operator — there is no
 const agePolicy = containsAlcohol.implies(isAgeVerified);
 ```
 
-Satisfied in every case except when the left operand (the *antecedent*) is satisfied and the right operand (the *consequent*) is not.
+Satisfied in every case except when the left operand (the _antecedent_) is satisfied and the right operand (the _consequent_) is not.
 
-| A | B | A IMPLIES B |
-|---|---|:-----------:|
-| T | T | **T** |
-| T | F | F |
-| F | T | **T** |
-| F | F | **T** |
+| A   | B   | A IMPLIES B |
+| --- | --- | :---------: |
+| T   | T   |    **T**    |
+| T   | F   |      F      |
+| F   | T   |    **T**    |
+| F   | F   |    **T**    |
 
 **Short-circuits:** If `A` is not satisfied, `B` is not evaluated in `isSatisfiedBy()` — the implication is already satisfied.
 
@@ -80,7 +80,7 @@ Satisfied in every case except when the left operand (the *antecedent*) is satis
 
 ### Understanding IMPLIES
 
-The two rows that surprise developers new to logical implication are `FT` and `FF` — both return true. The reasoning is straightforward: `A IMPLIES B` is a conditional requirement. It says *if A is true, then B must be true*. When A is false, the requirement simply does not apply — the implication is satisfied by default, regardless of B.
+The two rows that surprise developers new to logical implication are `FT` and `FF` — both return true. The reasoning is straightforward: `A IMPLIES B` is a conditional requirement. It says _if A is true, then B must be true_. When A is false, the requirement simply does not apply — the implication is satisfied by default, regardless of B.
 
 Consider an age-restricted product policy:
 
@@ -133,10 +133,7 @@ IMPLIES is left-associative when chained, like all other operators. `A.implies(B
 
 ```typescript
 // Separate implications are clearer than chained ones
-const policy = all(
-  isAgeRestricted.implies(isAgeVerified),
-  requiresPrescription.implies(hasPrescription),
-);
+const policy = all(isAgeRestricted.implies(isAgeVerified), requiresPrescription.implies(hasPrescription));
 ```
 
 ## PREVENTS
@@ -147,12 +144,12 @@ const withdrawalPolicy = hasPendingPayment.prevents(canWithdraw);
 
 Satisfied in every case except when both operands are satisfied. Equivalent to `NOT(A AND B)` — the NAND operator. This operator models mutual exclusion: A and B cannot coexist.
 
-| A | B | A PREVENTS B |
-|---|---|:------------:|
-| T | T | F |
-| T | F | **T** |
-| F | T | **T** |
-| F | F | **T** |
+| A   | B   | A PREVENTS B |
+| --- | --- | :----------: |
+| T   | T   |      F       |
+| T   | F   |    **T**     |
+| F   | T   |    **T**     |
+| F   | F   |    **T**     |
 
 **Short-circuits:** If `A` is not satisfied, `B` is not evaluated in `isSatisfiedBy()` — the prevents rule is already satisfied.
 
@@ -162,7 +159,7 @@ Satisfied in every case except when both operands are satisfied. Equivalent to `
 
 ### Understanding PREVENTS
 
-PREVENTS encodes the rule *these two things cannot both be true at the same time*. It fails only in the TT case — when both conditions are satisfied simultaneously.
+PREVENTS encodes the rule _these two things cannot both be true at the same time_. It fails only in the TT case — when both conditions are satisfied simultaneously.
 
 Examples:
 
@@ -205,12 +202,14 @@ When a composition has more than three operators, named intermediate variables a
 
 ```typescript
 // Hard to parse in one pass
-const canPublish = userIsActive.and(isOwner.or(userIsModerator.and(isTeamMember)).or(userIsAdmin)).and(docIsPublished.not());
+const canPublish = userIsActive
+  .and(isOwner.or(userIsModerator.and(isTeamMember)).or(userIsAdmin))
+  .and(docIsPublished.not());
 
 // The same policy, readable at a glance
-const hasPublishRole  = isOwner.or(userIsModerator.and(isTeamMember)).or(userIsAdmin);
+const hasPublishRole = isOwner.or(userIsModerator.and(isTeamMember)).or(userIsAdmin);
 const documentIsReady = docIsPublished.not();
-const canPublish      = userIsActive.and(hasPublishRole).and(documentIsReady);
+const canPublish = userIsActive.and(hasPublishRole).and(documentIsReady);
 ```
 
 ---

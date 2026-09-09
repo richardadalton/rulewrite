@@ -38,16 +38,18 @@ const isWithinCreditLimit = rule<CheckoutContext>(
   'WithinCreditLimit'
 );
 
-const hasPrescriptionIfRequired = rule<CheckoutContext>(
-  ctx => !ctx.product.requiresPrescription || ctx.customer.age >= 18,
-  'HasPrescriptionIfRequired'
-);
 
 // ─── Compose the checkout policy ─────────────────────────────────────────────
 
-const customerIsAdult         = isAdult.on((ctx: CheckoutContext) => ctx.customer);
-const customerIsEmailVerified = isEmailVerified.on((ctx: CheckoutContext) => ctx.customer);
-const productIsInStock        = isInStock.on((ctx: CheckoutContext) => ctx.product);
+const customerIsAdult          = isAdult.on((ctx: CheckoutContext) => ctx.customer, 'customer');
+const customerIsEmailVerified  = isEmailVerified.on((ctx: CheckoutContext) => ctx.customer, 'customer');
+const productIsInStock         = isInStock.on((ctx: CheckoutContext) => ctx.product, 'product');
+const productNeedsPrescription = requiresPrescription.on((ctx: CheckoutContext) => ctx.product, 'product');
+
+// Each condition stays a rule of its own, and the conditional relationship
+// between them is expressed with an operator rather than buried inside a
+// predicate — so the evaluation tree shows which half of it failed.
+const hasPrescriptionIfRequired = productNeedsPrescription.implies(customerIsAdult);
 
 const canCheckout = all(
   customerIsAdult,

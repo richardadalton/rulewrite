@@ -72,9 +72,7 @@ The atomic rules they are built from typically follow the `Is...` / `Has...` con
 Well-composed rule sets act as documentation. A developer reading:
 
 ```typescript
-const canPublish = userIsActive
-  .and(isOwner.or(userIsModerator).or(userIsAdmin))
-  .and(docIsPublished.not());
+const canPublish = userIsActive.and(isOwner.or(userIsModerator).or(userIsAdmin)).and(docIsPublished.not());
 ```
 
 ...can understand the publish policy without reading any other code. This is a significant long-term benefit: rule sets that stay in sync with the business requirements without needing separate documentation.
@@ -82,7 +80,7 @@ const canPublish = userIsActive
 Name intermediate compositions when they represent a concept worth naming:
 
 ```typescript
-const hasPublishPermission  = isOwner.or(userIsModerator).or(userIsAdmin);
+const hasPublishPermission = isOwner.or(userIsModerator).or(userIsAdmin);
 const documentIsUnpublished = docIsPublished.not();
 
 const canPublish = userIsActive.and(hasPublishPermission).and(documentIsUnpublished);
@@ -144,7 +142,7 @@ function requiresPermission(policy: Rule<AuthContext>) {
     if (!result.satisfied) {
       return res.status(403).json({
         error: 'Forbidden',
-        reasons: failures(result),
+        reasons: unmet(result).map(u => u.label),
       });
     }
     next();
@@ -160,7 +158,7 @@ router.put('/documents/:id', requiresPermission(canEdit), handleUpdate);
 function validate(data: FormData): ValidationResult {
   const result = formPolicy.evaluate(data);
   return {
-    valid:  result.satisfied,
+    valid: result.satisfied,
     errors: validationErrors(result),
   };
 }

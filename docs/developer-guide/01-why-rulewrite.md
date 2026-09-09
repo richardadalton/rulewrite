@@ -22,11 +22,9 @@ After a few months of feature development it looks more like this:
 if (
   user.status === 'active' &&
   !document.archived &&
-  (
-    document.ownerId === user.id ||
+  (document.ownerId === user.id ||
     user.roles.includes('admin') ||
-    (user.roles.includes('moderator') && document.teamId === user.teamId)
-  )
+    (user.roles.includes('moderator') && document.teamId === user.teamId))
 ) {
   allowEdit();
 }
@@ -63,22 +61,18 @@ rulewrite is a TypeScript implementation of this pattern, focused on making rule
 ```typescript
 import { rule } from '@daltonr/rulewrite';
 
-const isActive    = rule<User>(u => u.status === 'active', 'IsActive');
-const isAdmin     = rule<User>(u => u.roles.includes('admin'), 'IsAdmin');
+const isActive = rule<User>(u => u.status === 'active', 'IsActive');
+const isAdmin = rule<User>(u => u.roles.includes('admin'), 'IsAdmin');
 const isModerator = rule<User>(u => u.roles.includes('moderator'), 'IsModerator');
-const isArchived  = rule<Document>(d => d.archived, 'IsArchived');
+const isArchived = rule<Document>(d => d.archived, 'IsArchived');
 
-const isOwner = rule<AuthContext>(
-  ctx => ctx.document.ownerId === ctx.user.id, 'IsOwner'
-);
-const isTeamMember = rule<AuthContext>(
-  ctx => ctx.document.teamId === ctx.user.teamId, 'IsTeamMember'
-);
+const isOwner = rule<AuthContext>(ctx => ctx.document.ownerId === ctx.user.id, 'IsOwner');
+const isTeamMember = rule<AuthContext>(ctx => ctx.document.teamId === ctx.user.teamId, 'IsTeamMember');
 
-const userIsActive    = isActive.on((ctx: AuthContext) => ctx.user);
-const userIsAdmin     = isAdmin.on((ctx: AuthContext) => ctx.user);
+const userIsActive = isActive.on((ctx: AuthContext) => ctx.user);
+const userIsAdmin = isAdmin.on((ctx: AuthContext) => ctx.user);
 const userIsModerator = isModerator.on((ctx: AuthContext) => ctx.user);
-const docIsArchived   = isArchived.on((ctx: AuthContext) => ctx.document);
+const docIsArchived = isArchived.on((ctx: AuthContext) => ctx.document);
 
 const canEdit = userIsActive
   .and(isOwner.or(userIsAdmin).or(userIsModerator.and(isTeamMember)))

@@ -19,7 +19,7 @@ npm install @daltonr/rulewrite
 ### Clone and run locally
 
 ```bash
-git clone https://github.com/your-org/rulewrite.git
+git clone https://github.com/richardadalton/rulewrite.git
 cd rulewrite
 npm install
 ```
@@ -63,13 +63,13 @@ npm run build
 ```typescript
 import { rule } from '@daltonr/rulewrite';
 
-const isAdult   = rule<User>(u => u.age >= 18, 'IsAdult');
+const isAdult = rule<User>(u => u.age >= 18, 'IsAdult');
 const isVerified = rule<User>(u => u.emailVerified, 'IsVerified');
 
 const canRegister = isAdult.and(isVerified);
 
-canRegister.isSatisfiedBy(user);  // boolean
-canRegister.evaluate(user);       // full evaluation tree
+canRegister.isSatisfiedBy(user); // boolean
+canRegister.evaluate(user); // full evaluation tree
 ```
 
 ---
@@ -90,18 +90,18 @@ All operators return a new rule of the same type, so they chain freely.
 
 ```typescript
 const eligible = isAdult.and(isVerified).and(isActive);
-const allowed  = isOwner.or(isAdmin);
-const flagged  = hasPendingPayment.prevents(canWithdraw);
-const policy   = containsAlcohol.implies(isAgeVerified);
+const allowed = isOwner.or(isAdmin);
+const flagged = hasPendingPayment.prevents(canWithdraw);
+const policy = containsAlcohol.implies(isAgeVerified);
 ```
 
-| Method | Meaning |
-|---|---|
-| `.and(B)` | A and B must both be satisfied |
-| `.or(B)` | A or B must be satisfied |
-| `.not()` | A must not be satisfied |
-| `.implies(B)` | If A is satisfied, B must also be satisfied |
-| `.prevents(B)` | A and B cannot both be satisfied (NAND) |
+| Method         | Meaning                                     |
+| -------------- | ------------------------------------------- |
+| `.and(B)`      | A and B must both be satisfied              |
+| `.or(B)`       | A or B must be satisfied                    |
+| `.not()`       | A must not be satisfied                     |
+| `.implies(B)`  | If A is satisfied, B must also be satisfied |
+| `.prevents(B)` | A and B cannot both be satisfied (NAND)     |
 
 ### Projecting into a context
 
@@ -110,7 +110,7 @@ Rules are defined over a single type. Use `.on()` to project them into a wider c
 ```typescript
 type OrderContext = { customer: User; product: Product };
 
-const customerIsAdult   = isAdult.on((ctx: OrderContext) => ctx.customer);
+const customerIsAdult = isAdult.on((ctx: OrderContext) => ctx.customer);
 const customerIsVerified = isVerified.on((ctx: OrderContext) => ctx.customer);
 
 const canPurchase = customerIsAdult.and(customerIsVerified);
@@ -120,10 +120,7 @@ canPurchase.isSatisfiedBy({ customer, product });
 Rules that span both types are written directly against the context:
 
 ```typescript
-const withinBudget = rule<OrderContext>(
-  ctx => ctx.product.price <= ctx.customer.creditLimit,
-  'WithinBudget'
-);
+const withinBudget = rule<OrderContext>(ctx => ctx.product.price <= ctx.customer.creditLimit, 'WithinBudget');
 ```
 
 ### Collection combinators
@@ -133,16 +130,16 @@ Apply a rule across a collection using `.someOf()`, `.allOf()`, or `.noneOf()`.
 ```typescript
 type Team = { members: User[] };
 
-const anyAdult  = isAdult.someOf<Team>(t => t.members);
+const anyAdult = isAdult.someOf<Team>(t => t.members);
 const allAdults = isAdult.allOf<Team>(t => t.members);
-const noAdults  = isAdult.noneOf<Team>(t => t.members);
+const noAdults = isAdult.noneOf<Team>(t => t.members);
 ```
 
-| Method | Meaning | Empty collection |
-|---|---|---|
-| `.someOf(sel)` | At least one item satisfies the rule | `false` |
-| `.allOf(sel)` | All items satisfy the rule | `true` (vacuous truth) |
-| `.noneOf(sel)` | No items satisfy the rule | `true` |
+| Method         | Meaning                              | Empty collection       |
+| -------------- | ------------------------------------ | ---------------------- |
+| `.someOf(sel)` | At least one item satisfies the rule | `false`                |
+| `.allOf(sel)`  | All items satisfy the rule           | `true` (vacuous truth) |
+| `.noneOf(sel)` | No items satisfy the rule            | `true`                 |
 
 ### Evaluating rules
 
@@ -151,20 +148,21 @@ const noAdults  = isAdult.noneOf<Team>(t => t.members);
 ```typescript
 const result = canPurchase.evaluate({ customer, product });
 
-result.satisfied  // boolean
-result.label      // 'AND'
-result.children   // per-operand results, recursively
+result.satisfied; // boolean
+result.label; // 'AND'
+result.children; // per-operand results, recursively
 ```
 
 ---
 
 ## Documentation
 
-| Document | Description |
-|---|---|
-| [Quickstart](docs/quickstart.md) | Get up and running in five minutes |
-| [Developer Guide](docs/developer-guide/README.md) | Comprehensive walkthrough of every concept |
-| [API Reference](docs/api-reference.md) | Complete method signatures and interface documentation |
+| Document                                          | Description                                            |
+| ------------------------------------------------- | ------------------------------------------------------ |
+| [Quickstart](docs/quickstart.md)                  | Get up and running in five minutes                     |
+| [Developer Guide](docs/developer-guide/README.md) | Comprehensive walkthrough of every concept             |
+| [API Reference](docs/api-reference.md)            | Complete method signatures and interface documentation |
+| [Contributing](CONTRIBUTING.md)                   | Architecture, and how to add an operator or combinator |
 
 ---
 
@@ -186,43 +184,20 @@ See [`examples/attendance.ts`](examples/attendance.ts)
 
 ## API reference
 
-### `rule<T>(predicate, label)`
+The complete reference — every method signature, the shape of the evaluation
+tree, and the label each operator produces — is in
+[docs/api-reference.md](docs/api-reference.md).
 
-Creates an atomic rule.
+The surface is small:
 
-```typescript
-function rule<T>(predicate: (value: T) => boolean, label: string): Rule<T>
-```
-
-### `Rule<T>`
-
-```typescript
-interface Rule<T> {
-  isSatisfiedBy(value: T): boolean;
-  evaluate(value: T): EvaluationResult;
-
-  and(other: Rule<T>): Rule<T>;
-  or(other: Rule<T>): Rule<T>;
-  not(): Rule<T>;
-  implies(other: Rule<T>): Rule<T>;
-  prevents(other: Rule<T>): Rule<T>;
-
-  on<C>(selector: (ctx: C) => T): Rule<C>;
-  someOf<C>(selector: (ctx: C) => T[]): Rule<C>;
-  allOf<C>(selector: (ctx: C) => T[]): Rule<C>;
-  noneOf<C>(selector: (ctx: C) => T[]): Rule<C>;
-}
-```
-
-### `EvaluationResult`
-
-```typescript
-interface EvaluationResult {
-  satisfied: boolean;
-  label: string;
-  children?: EvaluationResult[];
-}
-```
+|              |                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| **Create**   | `rule(predicate, label)`                                                                     |
+| **Combine**  | `.and()` `.or()` `.not()` `.implies()` `.prevents()`, and the variadic `all(...)` `any(...)` |
+| **Project**  | `.on(selector, label?)` — lift a rule into a wider context                                   |
+| **Quantify** | `.someOf()` `.allOf()` `.noneOf()` — apply a rule across a collection                        |
+| **Ask**      | `.isSatisfiedBy(value)` for a boolean, `.evaluate(value)` for an explanation                 |
+| **Explain**  | `unmet(result)` — the leaf conditions behind a verdict                                       |
 
 ---
 
@@ -232,7 +207,7 @@ interface EvaluationResult {
 Plain predicate functions compose with `&&` and `||`, but you lose structure. `rulewrite` rules carry their composition tree, so you can evaluate and explain them — not just run them.
 
 **Why `.implies()`?**
-`A.implies(B)` is false only when A is satisfied and B is not. It captures conditional requirements naturally: *if the order contains alcohol, the customer must be age-verified.* An AND would require age verification on every order.
+`A.implies(B)` is false only when A is satisfied and B is not. It captures conditional requirements naturally: _if the order contains alcohol, the customer must be age-verified._ An AND would require age verification on every order.
 
 **Why `.on()` instead of a context object?**
 Defining rules against a shared context type couples unrelated rules together. `.on()` lets rules stay focused on one type and be projected into a wider context only at the composition site. The same `isAdult` rule works on a `User`, a `Department.leader`, or any field of any context.
