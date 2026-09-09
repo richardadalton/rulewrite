@@ -55,11 +55,8 @@ export class AndRule<T> extends BaseRule<T> {
 
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
-    if (!leftResult.satisfied) {
-      return { satisfied: false, label: 'AND', children: [leftResult] };
-    }
     const rightResult = this.right.evaluate(value);
-    return { satisfied: rightResult.satisfied, label: 'AND', children: [leftResult, rightResult] };
+    return { satisfied: leftResult.satisfied && rightResult.satisfied, label: 'AND', children: [leftResult, rightResult] };
   }
 }
 
@@ -77,11 +74,8 @@ export class OrRule<T> extends BaseRule<T> {
 
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
-    if (leftResult.satisfied) {
-      return { satisfied: true, label: 'OR', children: [leftResult] };
-    }
     const rightResult = this.right.evaluate(value);
-    return { satisfied: rightResult.satisfied, label: 'OR', children: [leftResult, rightResult] };
+    return { satisfied: leftResult.satisfied || rightResult.satisfied, label: 'OR', children: [leftResult, rightResult] };
   }
 }
 
@@ -117,11 +111,8 @@ export class ImpliesRule<T> extends BaseRule<T> {
 
   evaluate(value: T): EvaluationResult {
     const antResult = this.antecedent.evaluate(value);
-    if (!antResult.satisfied) {
-      return { satisfied: true, label: 'IMPLIES', children: [antResult] };
-    }
     const conResult = this.consequent.evaluate(value);
-    return { satisfied: conResult.satisfied, label: 'IMPLIES', children: [antResult, conResult] };
+    return { satisfied: !antResult.satisfied || conResult.satisfied, label: 'IMPLIES', children: [antResult, conResult] };
   }
 }
 
@@ -140,11 +131,8 @@ export class PreventsRule<T> extends BaseRule<T> {
 
   evaluate(value: T): EvaluationResult {
     const leftResult = this.left.evaluate(value);
-    if (!leftResult.satisfied) {
-      return { satisfied: true, label: 'PREVENTS', children: [leftResult] };
-    }
     const rightResult = this.right.evaluate(value);
-    return { satisfied: !rightResult.satisfied, label: 'PREVENTS', children: [leftResult, rightResult] };
+    return { satisfied: !(leftResult.satisfied && rightResult.satisfied), label: 'PREVENTS', children: [leftResult, rightResult] };
   }
 }
 
@@ -161,15 +149,8 @@ export class AllRules<T> extends BaseRule<T> {
   }
 
   evaluate(value: T): EvaluationResult {
-    const children: EvaluationResult[] = [];
-    for (const r of this.rules) {
-      const result = r.evaluate(value);
-      children.push(result);
-      if (!result.satisfied) {
-        return { satisfied: false, label: 'ALL', children };
-      }
-    }
-    return { satisfied: true, label: 'ALL', children };
+    const children = this.rules.map(r => r.evaluate(value));
+    return { satisfied: children.every(r => r.satisfied), label: 'ALL', children };
   }
 }
 
@@ -186,15 +167,8 @@ export class AnyRules<T> extends BaseRule<T> {
   }
 
   evaluate(value: T): EvaluationResult {
-    const children: EvaluationResult[] = [];
-    for (const r of this.rules) {
-      const result = r.evaluate(value);
-      children.push(result);
-      if (result.satisfied) {
-        return { satisfied: true, label: 'ANY', children };
-      }
-    }
-    return { satisfied: false, label: 'ANY', children };
+    const children = this.rules.map(r => r.evaluate(value));
+    return { satisfied: children.some(r => r.satisfied), label: 'ANY', children };
   }
 }
 

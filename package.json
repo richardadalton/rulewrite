@@ -1,6 +1,6 @@
 {
   "name": "@daltonr/rulewrite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A composable predicate/rule library inspired by the Specification Design Pattern",
   "type": "module",
   "main": "./dist/index.cjs",

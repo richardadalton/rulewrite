@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
 import fc from 'fast-check';
-import { rule } from '../src/index.js';
+import { rule, all, any } from '../src/index.js';
 
 // A rule over void that always returns a fixed boolean — the atom for all properties
 const atom = (b: boolean) => rule<void>(() => b, String(b));
@@ -208,33 +208,19 @@ describe('evaluate().satisfied always matches isSatisfiedBy()', () => {
   });
 });
 
-describe('AND short-circuit in evaluate()', () => {
-  it('has 1 child when left is false', () => {
-    fc.assert(fc.property(fc.boolean(), (b) => {
-      const result = atom(false).and(atom(b)).evaluate(v);
-      return result.children?.length === 1;
-    }));
-  });
-
-  it('has 2 children when left is true', () => {
-    fc.assert(fc.property(fc.boolean(), (b) => {
-      const result = atom(true).and(atom(b)).evaluate(v);
+describe('AND evaluate() always returns both children', () => {
+  it('always has 2 children regardless of left value', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), (a, b) => {
+      const result = atom(a).and(atom(b)).evaluate(v);
       return result.children?.length === 2;
     }));
   });
 });
 
-describe('OR short-circuit in evaluate()', () => {
-  it('has 1 child when left is true', () => {
-    fc.assert(fc.property(fc.boolean(), (b) => {
-      const result = atom(true).or(atom(b)).evaluate(v);
-      return result.children?.length === 1;
-    }));
-  });
-
-  it('has 2 children when left is false', () => {
-    fc.assert(fc.property(fc.boolean(), (b) => {
-      const result = atom(false).or(atom(b)).evaluate(v);
+describe('OR evaluate() always returns both children', () => {
+  it('always has 2 children regardless of left value', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), (a, b) => {
+      const result = atom(a).or(atom(b)).evaluate(v);
       return result.children?.length === 2;
     }));
   });
@@ -366,6 +352,94 @@ describe('.on() projection properties', () => {
       const wrapper: Wrapper = { inner: { val: b } };
       const projected = valRule.on<Wrapper>(w => w.inner);
       return projected.evaluate(wrapper).satisfied === projected.isSatisfiedBy(wrapper);
+    }));
+  });
+});
+
+// ─── Variadic operator properties ────────────────────────────────────────────
+
+describe('all() properties', () => {
+  it('all(A, B) ≡ A.and(B)', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), (a, b) => {
+      const [A, B] = [atom(a), atom(b)];
+      return all(A, B).isSatisfiedBy(v) === A.and(B).isSatisfiedBy(v);
+    }));
+  });
+
+  it('all(A, B, C) ≡ A.and(B).and(C)', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.boolean(), (a, b, c) => {
+      const [A, B, C] = [atom(a), atom(b), atom(c)];
+      return all(A, B, C).isSatisfiedBy(v) === A.and(B).and(C).isSatisfiedBy(v);
+    }));
+  });
+
+  it('evaluate().satisfied matches isSatisfiedBy()', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      const composed = all(...rules);
+      return composed.evaluate(v).satisfied === composed.isSatisfiedBy(v);
+    }));
+  });
+
+  it('evaluate() has one child per rule', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      return all(...rules).evaluate(v).children?.length === bools.length;
+    }));
+  });
+
+  it('each child satisfied matches the corresponding rule', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      const children = all(...rules).evaluate(v).children ?? [];
+      return children.every((child, i) => child.satisfied === bools[i]);
+    }));
+  });
+});
+
+describe('any() properties', () => {
+  it('any(A, B) ≡ A.or(B)', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), (a, b) => {
+      const [A, B] = [atom(a), atom(b)];
+      return any(A, B).isSatisfiedBy(v) === A.or(B).isSatisfiedBy(v);
+    }));
+  });
+
+  it('any(A, B, C) ≡ A.or(B).or(C)', () => {
+    fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.boolean(), (a, b, c) => {
+      const [A, B, C] = [atom(a), atom(b), atom(c)];
+      return any(A, B, C).isSatisfiedBy(v) === A.or(B).or(C).isSatisfiedBy(v);
+    }));
+  });
+
+  it('evaluate().satisfied matches isSatisfiedBy()', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      const composed = any(...rules);
+      return composed.evaluate(v).satisfied === composed.isSatisfiedBy(v);
+    }));
+  });
+
+  it('evaluate() has one child per rule', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      return any(...rules).evaluate(v).children?.length === bools.length;
+    }));
+  });
+
+  it('each child satisfied matches the corresponding rule', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      const children = any(...rules).evaluate(v).children ?? [];
+      return children.every((child, i) => child.satisfied === bools[i]);
+    }));
+  });
+
+  it('any ≡ NOT(all(NOT(rules)))', () => {
+    fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 5 }), (bools) => {
+      const rules = bools.map(atom);
+      const notRules = rules.map(r => r.not());
+      return any(...rules).isSatisfiedBy(v) === !all(...notRules).isSatisfiedBy(v);
     }));
   });
 });

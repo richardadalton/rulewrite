@@ -26,12 +26,13 @@ describe('AND operator', () => {
     expect(result.children).toHaveLength(2);
   });
 
-  it('evaluate short-circuits on false left: only one child', () => {
+  it('evaluate with FT returns both children', () => {
     const result = F.and(T).evaluate(v);
     expect(result.satisfied).toBe(false);
     expect(result.label).toBe('AND');
-    expect(result.children).toHaveLength(1);
+    expect(result.children).toHaveLength(2);
     expect(result.children![0].label).toBe('False');
+    expect(result.children![1].label).toBe('True');
   });
 });
 
@@ -41,12 +42,13 @@ describe('OR operator', () => {
   it('FT → true', () => expect(F.or(T).isSatisfiedBy(v)).toBe(true));
   it('FF → false', () => expect(F.or(F).isSatisfiedBy(v)).toBe(false));
 
-  it('evaluate short-circuits on true left: only one child', () => {
+  it('evaluate with TF returns both children', () => {
     const result = T.or(F).evaluate(v);
     expect(result.satisfied).toBe(true);
     expect(result.label).toBe('OR');
-    expect(result.children).toHaveLength(1);
+    expect(result.children).toHaveLength(2);
     expect(result.children![0].label).toBe('True');
+    expect(result.children![1].label).toBe('False');
   });
 
   it('evaluate with FF returns both children', () => {
@@ -95,18 +97,19 @@ describe('IMPLIES operator', () => {
     expect(result.children).toHaveLength(2);
   });
 
-  it('evaluate FT short-circuits on false antecedent: one child', () => {
+  it('evaluate FT returns both children', () => {
     const result = F.implies(T).evaluate(v);
     expect(result.satisfied).toBe(true);
     expect(result.label).toBe('IMPLIES');
-    expect(result.children).toHaveLength(1);
+    expect(result.children).toHaveLength(2);
     expect(result.children![0].label).toBe('False');
+    expect(result.children![1].label).toBe('True');
   });
 
-  it('evaluate FF short-circuits on false antecedent: one child', () => {
+  it('evaluate FF returns both children', () => {
     const result = F.implies(F).evaluate(v);
     expect(result.satisfied).toBe(true);
-    expect(result.children).toHaveLength(1);
+    expect(result.children).toHaveLength(2);
   });
 });
 
@@ -129,12 +132,13 @@ describe('PREVENTS operator', () => {
     expect(result.children).toHaveLength(2);
   });
 
-  it('evaluate FT short-circuits on false left: one child', () => {
+  it('evaluate FT returns both children', () => {
     const result = F.prevents(T).evaluate(v);
     expect(result.satisfied).toBe(true);
     expect(result.label).toBe('PREVENTS');
-    expect(result.children).toHaveLength(1);
+    expect(result.children).toHaveLength(2);
     expect(result.children![0].label).toBe('False');
+    expect(result.children![1].label).toBe('True');
   });
 });
 
