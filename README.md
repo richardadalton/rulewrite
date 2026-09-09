@@ -158,6 +158,16 @@ result.children   // per-operand results, recursively
 
 ---
 
+## Documentation
+
+| Document | Description |
+|---|---|
+| [Quickstart](docs/quickstart.md) | Get up and running in five minutes |
+| [Developer Guide](docs/developer-guide/README.md) | Comprehensive walkthrough of every concept |
+| [API Reference](docs/api-reference.md) | Complete method signatures and interface documentation |
+
+---
+
 ## Examples
 
 ### E-commerce checkout
